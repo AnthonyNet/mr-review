@@ -1,0 +1,38 @@
+# Specializované kontroly CyberScore
+
+Only explicit selections activate these checks. Pass just the selected rows and corresponding paths in the packet. Use evidence from the reviewed range and HEAD. Inspect unchanged consumers for context. Report only problems introduced or exposed by the change or unmet requirements after D/R. Keep one finding per root cause.
+
+## Routing
+
+- Assign each flag once. Prefer the matching domain reviewer, otherwise the built-in code reviewer. For cross-layer work with separate FE and BE reviewers, let one reviewer own the complete trace (prefer BE for API changes) and reference evidence from the other. Keep explicit scope restrictions. Reading an unchanged counterpart for context does not authorize reviewing the other half. State unverified boundaries.
+- `migration`, `dbperf` and `worker` require BE. `state` requires FE. `ops` requires infrastructure. `tenant` on FE only covers grants, queries and account state visible on FE. `contract` on one side covers that side's obligations. Shared checks apply where supported by the selected files. Skip incompatible flags with a short reason in the header.
+- The level still controls verification, cost and output. A static check cannot authorize deployments, migrations, writes to GitLab, changing the developer checkout or running code against a shared database. Preserve existing isolated verification rules. If a check cannot be done, explain the missing evidence in Nepokryto.
+
+## Project checks
+
+| Flag | Question and evidence |
+|---|---|
+| `tenant` | For each changed operation trace authenticated actor, active tenant, grant, resource and related IDs through Provider/Processor to repository and cache. Compare an allowed role, a denied role, and data owned by a different tenant using project fixtures or test code. Check lists, counts, exports and restore paths where relevant. Identify the enforcing code and expected response for each case. Distinguish intentional cross-tenant access. |
+| `contract` | Trace a changed field through input DTO, constraints, mapper, serialized response, OpenAPI, generated Orval model, hook, Zod form and server errors. Compare absent, null, empty, enum, length boundary and violation path where applicable. Check manual mirrors `HumanName.php ↔ humanName.ts`, `TextLimit.php ↔ textLimits.ts` and phone rules when touched. Verify regex behaviour with a concrete input. CI drift checks alone cannot prove form parity. |
+| `impact` | Turn each requirement such as “all” into a list of consumers at HEAD. Trace changed shared code and unchanged siblings, including conditional UI, old records, exports, locale variants or caches. Check that the value survives a second read, reload or account switch where relevant. Cite the triggering change and affected consumer. Name any unverified consumers. |
+| `business` | Derive expected results from the issue, decisions and relevant project docs. Trace one normal case and the most consequential boundary or invalid transition through calculation, persistence and display. For KKD/risk compare thresholds, rounding and missing inputs. For licences or workflows compare roles, dates and state transitions. Missing product policy is a question, never invent the expected result. |
+| `migration` | Trace pre-existing rows including nulls, duplicates and soft-deleted records through SQL, defaults, backfill, constraints and application rollout order. Check tenant keys, partial indexes, triggers, rollback or documented irreversibility. Distinguish empty-schema validation from upgrades on populated tables. Give the minimal row shape at risk. |
+| `dbperf` | Follow a list or batch from filters and pagination through repository, hydration and mapping. Compare queries for one vs many rows, repeated lookups, join fan-out, aggregate totals and index predicates. Cite query sites. Label cost estimates and avoid claiming measured timings without measurements. |
+| `worker` | Trace consecutive FrankenPHP requests for two different users. List mutable shared service properties, statics and memoized keys, their lifetimes, reset registration, and cleanup after an exception. Show the value reaching the next request or the guard preventing it. |
+| `state` | Follow mutation, query keys, invalidation of related lists, counts and details, failure, retry and out-of-order responses. Check persisted state from the previous release, second load and tenant switch. For one-time conversion verify the write actually occurs before a second read. |
+| `consistency` | Compare with the closest working sibling and project rules. Verify copied permissions, route parameters, translations, filters, clocks and mapping. Give the visible effect of deviations. Keep taste-only suggestions out of defect tiers. |
+| `i18n` | Trace changed strings through locale keys, Czech and English plural forms, validation and accessible names. Check dates, timezone, units and number formatting with representative values. Respect the project's required locales and avoid duplicating preflight key checks. |
+| `ops` | Trace changed Make/Docker/CI configuration to its callers. Compare MR, master and release rules, needs/artifacts, environment defaults, service readiness, migrations and rollback. Check local vs CI paths, pinned inputs and sensitive log output. Explain which job or command changes behaviour. Use static inspection and existing logs, redact values. |
+
+## Specialist methods and optional PR Review Toolkit
+
+Use the local methods below even without any plugin. For each selected method, if the matching installed `pr-review-toolkit` agent definition is available under `~/.claude/plugins/cache/*/pr-review-toolkit/<active version>/agents/`, read its analysis criteria as supplemental guidance. Use only a verified active version. The marketplace checkout alone does not establish installation. Use the existing reviewer, no plugin installation, extra agents, GitHub commands, automatic edits or external posting. Project scope, evidence rules, D/R and report format take precedence. Attribute guidance actually used as „metodika PR Review Toolkit“ or „lokální kontrola“. Never claim a plugin agent ran from reading a template.
+
+| Flag | Agent file stem | Local method |
+|---|---|---|
+| `errors` | `silent-failure-hunter` | Trace a failed call from origin through catch, rollback, fallback, retry and user feedback. Compare empty data, partial success and error. Verify deliberately handled failures before reporting swallowed errors, misleading success or lost diagnostics. |
+| `coverage` | `pr-test-analyzer` | Map each changed behaviour to an assertion that would fail on a regression. Check tenant, denied permission, 422, stale data and retry cases as relevant. Name the missing scenario, fixture and expected assertion. Distinguish test existence from execution. MR unit tests do not establish integration coverage. Check actual job status and SHA. Never treat a missing test alone as a proven bug. |
+| `types` | `type-design-analyzer` | Find invalid states allowed by DTOs, enums, unions or type assertions. Trace a value from the boundary to a consumer that assumes a stronger invariant. |
+| `comments` | `comment-analyzer` | Compare changed comments, docblocks and instructions with code, defaults, tests and job rules. Cite the contradicted claim and its effect. |
+| `simplify` | `code-simplifier` | Identify a concrete redundant branch or abstraction, show a smaller equivalent and the behaviour to preserve. Suggestions only, tagged `[návrh]`. Never edit files. |
+| `quality` | `code-reviewer` | Compare changes to applicable project rules with file references. Exclude lint noise and duplicates already covered by the base review. |
